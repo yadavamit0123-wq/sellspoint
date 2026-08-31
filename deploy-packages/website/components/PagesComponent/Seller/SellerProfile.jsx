@@ -13,7 +13,7 @@ import CustomImage from "@/components/Common/CustomImage";
 
 const SellerProfile = () => {
   const params = useParams();
-  const slug = params?.slug;
+  const slug = params?.slug ?? params?.id;
   const [seller, setSeller] = useState(null);
   const [items, setItems] = useState([]);
   const [ratingCount, setRatingCount] = useState(0);
