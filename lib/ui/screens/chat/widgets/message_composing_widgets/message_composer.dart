@@ -3,6 +3,10 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:eClassify/data/cubits/chat/chat_message_cubit.dart';
+import 'package:eClassify/data/model/chat/chat_safety.dart';
+import 'package:eClassify/data/repositories/chat_safety_repository.dart';
+import 'package:eClassify/ui/screens/chat/widgets/dialogs/ai_chat_sheet.dart';
+import 'package:eClassify/utils/app_icons.dart';
 import 'package:eClassify/ui/screens/chat/widgets/message_composing_widgets/components/attachment_preview.dart';
 import 'package:eClassify/ui/screens/chat/widgets/message_composing_widgets/message_audio_button.dart';
 import 'package:eClassify/ui/screens/chat/widgets/message_composing_widgets/message_audio_input.dart';
@@ -13,6 +17,7 @@ import 'package:eClassify/ui/theme/theme_colors.dart';
 import 'package:eClassify/utils/file_picker_utility.dart';
 import 'package:eClassify/utils/log.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:eClassify/utils/extensions/lib/translate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
@@ -39,9 +44,18 @@ class _MessageComposerState extends State<MessageComposer> {
 
   // Attachment states
   final ValueNotifier<File?> _stagedFile = ValueNotifier(null);
+  List<QuickReply> _quickReplies = const [];
 
   late final AudioRecorder _recorder = AudioRecorder();
   Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    ChatSafetyRepository.instance.quickReplies().then((replies) {
+      if (mounted) setState(() => _quickReplies = replies);
+    });
+  }
 
   @override
   void dispose() {
@@ -183,6 +197,27 @@ class _MessageComposerState extends State<MessageComposer> {
                 file: stagedFile,
                 onRemove: () => _stagedFile.value = null,
               ),
+            if (_quickReplies.isNotEmpty && !isRecording)
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _quickReplies.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final reply = _quickReplies[index];
+                    return ActionChip(
+                      label: Text(reply.message),
+                      onPressed: () {
+                        _controller.text = reply.message;
+                        _controller.selection = TextSelection.collapsed(
+                          offset: reply.message.length,
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
             Row(
               spacing: 10,
               children: [
@@ -199,6 +234,12 @@ class _MessageComposerState extends State<MessageComposer> {
                   ),
                 ),
                 _buildActionButtons(isRecording, isLocked),
+                if (!isRecording)
+                  IconButton(
+                    tooltip: 'aiChat'.translate(context),
+                    onPressed: () => AiChatSheet.show(context),
+                    icon: Icon(AppIcons.sparkleFill),
+                  ),
               ],
             ),
           ],

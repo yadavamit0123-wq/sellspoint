@@ -4,6 +4,7 @@ import 'package:eClassify/app/routes.dart';
 import 'package:eClassify/data/cubits/subscription/assign_free_package_cubit.dart';
 import 'package:eClassify/data/cubits/subscription/get_payment_intent_cubit.dart';
 import 'package:eClassify/data/cubits/subscription/iap_cubit.dart';
+import 'package:eClassify/data/cubits/subscription/payment_screen_video_cubit.dart';
 import 'package:eClassify/data/cubits/subscription/subscription_package_cubit.dart';
 import 'package:eClassify/data/cubits/system/get_payment_methods_cubit.dart';
 import 'package:eClassify/data/model/core/category.dart';
@@ -13,6 +14,7 @@ import 'package:eClassify/ui/screens/subscription/payment_listener_wrapper.dart'
 import 'package:eClassify/ui/screens/subscription/payment_method_selector.dart';
 import 'package:eClassify/ui/screens/subscription/widgets/free_package_purchase_dialog.dart';
 import 'package:eClassify/ui/screens/subscription/widgets/package_selector.dart';
+import 'package:eClassify/ui/screens/subscription/widgets/payment_screen_video_player.dart';
 import 'package:eClassify/ui/screens/widgets/custom_image.dart';
 import 'package:eClassify/ui/screens/widgets/q_error_widget.dart';
 import 'package:eClassify/ui/theme/theme_colors.dart';
@@ -46,6 +48,7 @@ class SubscriptionPackageScreen extends StatefulWidget {
           BlocProvider(create: (_) => SubscriptionPackageCubit()),
           BlocProvider(create: (_) => GetPaymentIntentCubit()),
           BlocProvider(create: (_) => AssignFreePackageCubit()),
+          BlocProvider(create: (_) => PaymentScreenVideoCubit()),
           // IapCubit is scoped locally here — iOS only, but safe to register
           // on both platforms since buy() is only called when Platform.isIOS.
           BlocProvider(create: (_) => IapCubit()),
@@ -80,6 +83,7 @@ class _SubscriptionPackageScreenState extends State<SubscriptionPackageScreen>
           : SubscriptionPackageType.itemListing,
       categoryId: widget.category?.id,
     );
+    context.read<PaymentScreenVideoCubit>().fetch();
     if (HiveUtils.isUserAuthenticated()) {
       context.read<GetPaymentMethodsCubit>().fetch();
     }
@@ -213,87 +217,98 @@ class _SubscriptionPackageScreenState extends State<SubscriptionPackageScreen>
         selectedGateway: _selectedGateway,
         child: Padding(
           padding: Constant.appContentPadding,
-          child: Column(
-            spacing: 20,
-            children: [
-              if (widget.category != null && widget.showCategorySelection)
-                ListTile(
-                  onTap: () {
-                    Navigator.of(context).pushNamedAndRemoveUntil(
-                      Routes.subscriptionCategorySelectionScreen,
-                      (route) =>
-                          route.settings.name == Routes.subscriptionScreen ||
-                          route.isFirst,
-                    );
-                  },
-                  leading: (widget.category?.image).isNotNullAndNotEmpty
-                      ? CustomImage(
-                          src: widget.category!.image,
-                          size: Size.square(40),
-                          radius: 20,
-                        )
-                      : Icon(
-                          AppIcons.globe,
-                          color: context.colorScheme.primary,
-                        ),
-                  title: Text(switch (widget.category?.name.localized) {
-                    final value when value.isNotNullAndNotEmpty => value!,
-                    _ => 'globalPackage'.translate(context),
-                  }, style: context.labelLarge),
-                  trailing: IconButton(
-                    style: IconButton.styleFrom(
-                      disabledForegroundColor: context.colorScheme.onSurface,
-                      disabledBackgroundColor: context.colorScheme.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      iconSize: 20,
-                    ),
-                    onPressed: null,
-                    icon: Icon(AppIcons.pencilSimpleLine),
-                  ),
-                ),
-              Expanded(
-                child:
-                    BlocBuilder<
-                      SubscriptionPackageCubit,
-                      SubscriptionPackageState
-                    >(
-                      builder: (context, state) {
-                        if (state is SubscriptionPackageLoading) {
-                          return Center(child: UiUtils.progress());
-                        }
-                        if (state is SubscriptionPackageFailure) {
-                          return QErrorWidget(
-                            error: state.error,
-                            onRetry: () {
-                              context
-                                  .read<SubscriptionPackageCubit>()
-                                  .getPackages(
-                                    type: widget.category == null
-                                        ? SubscriptionPackageType.featuredAds
-                                        : SubscriptionPackageType.itemListing,
-                                    categoryId: widget.category?.id,
-                                  );
-                            },
-                          );
-                        }
-                        if (state is SubscriptionPackageSuccess) {
-                          if (state.packages.isEmpty) {
-                            return const QErrorWidget.emptyData();
-                          }
-                          return PackageSelector(
-                            packages: state.packages,
-                            onSelect: (value) {
-                              _selectedPackage.value = value;
-                            },
-                          );
-                        }
-                        return const SizedBox.shrink();
+          child: BlocBuilder<PaymentScreenVideoCubit, PaymentScreenVideoState>(
+            builder: (context, videoState) {
+              return Column(
+                spacing: 20,
+                children: [
+                  if (videoState is PaymentScreenVideoVisible)
+                    PaymentScreenVideoPlayer(video: videoState.video),
+                  if (widget.category != null && widget.showCategorySelection)
+                    ListTile(
+                      onTap: () {
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                          Routes.subscriptionCategorySelectionScreen,
+                          (route) =>
+                              route.settings.name ==
+                                  Routes.subscriptionScreen ||
+                              route.isFirst,
+                        );
                       },
+                      leading: (widget.category?.image).isNotNullAndNotEmpty
+                          ? CustomImage(
+                              src: widget.category!.image,
+                              size: Size.square(40),
+                              radius: 20,
+                            )
+                          : Icon(
+                              AppIcons.globe,
+                              color: context.colorScheme.primary,
+                            ),
+                      title: Text(switch (widget.category?.name.localized) {
+                        final value when value.isNotNullAndNotEmpty => value!,
+                        _ => 'globalPackage'.translate(context),
+                      }, style: context.labelLarge),
+                      trailing: IconButton(
+                        style: IconButton.styleFrom(
+                          disabledForegroundColor:
+                              context.colorScheme.onSurface,
+                          disabledBackgroundColor:
+                              context.colorScheme.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          iconSize: 20,
+                        ),
+                        onPressed: null,
+                        icon: Icon(AppIcons.pencilSimpleLine),
+                      ),
                     ),
-              ),
-            ],
+                  Expanded(
+                    child:
+                        BlocBuilder<
+                          SubscriptionPackageCubit,
+                          SubscriptionPackageState
+                        >(
+                          builder: (context, state) {
+                            if (state is SubscriptionPackageLoading) {
+                              return Center(child: UiUtils.progress());
+                            }
+                            if (state is SubscriptionPackageFailure) {
+                              return QErrorWidget(
+                                error: state.error,
+                                onRetry: () {
+                                  context
+                                      .read<SubscriptionPackageCubit>()
+                                      .getPackages(
+                                        type: widget.category == null
+                                            ? SubscriptionPackageType
+                                                .featuredAds
+                                            : SubscriptionPackageType
+                                                .itemListing,
+                                        categoryId: widget.category?.id,
+                                      );
+                                },
+                              );
+                            }
+                            if (state is SubscriptionPackageSuccess) {
+                              if (state.packages.isEmpty) {
+                                return const QErrorWidget.emptyData();
+                              }
+                              return PackageSelector(
+                                packages: state.packages,
+                                onSelect: (value) {
+                                  _selectedPackage.value = value;
+                                },
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

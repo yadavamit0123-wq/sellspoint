@@ -10,7 +10,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Builds the horizontal status strip on home (old live: featured + home ads).
 class HomeStatusStrip extends StatelessWidget {
-  const HomeStatusStrip({super.key});
+  const HomeStatusStrip({super.key, this.controller});
+
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +33,10 @@ class HomeStatusStrip extends StatelessWidget {
               return const SizedBox.shrink();
             }
 
-            return StatusWidget(allStatus: allStatus);
+            return StatusWidget(
+              allStatus: allStatus,
+              controller: controller,
+            );
           },
         );
       },

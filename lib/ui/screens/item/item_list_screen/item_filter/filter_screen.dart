@@ -177,6 +177,7 @@ class _FilterScreenState extends State<FilterScreen> {
               final itemFilter = ItemFilter(
                 location: _locationFilter.value,
                 category: _categoryFilter.value,
+                categorySlug: widget.filter?.categorySlug,
                 minPrice: budget.min,
                 maxPrice: budget.max,
                 postedSince: _timeFilter.value,

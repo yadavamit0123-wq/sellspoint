@@ -1,4 +1,5 @@
 import 'package:eClassify/data/model/item/item_model.dart';
+import 'package:eClassify/data/model/user/user_presence.dart';
 import 'package:eClassify/utils/json_helper.dart';
 import 'package:flutter/foundation.dart';
 
@@ -113,16 +114,23 @@ class Chat {
 }
 
 class ChatUser {
-  ChatUser({required this.id, required this.name, required this.profile});
+  ChatUser({
+    required this.id,
+    required this.name,
+    required this.profile,
+    this.presence = const UserPresence(),
+  });
 
   ChatUser.fromJson(Json json)
     : id = json['id'] as int,
       name = json['name'] as String,
-      profile = json['profile'] as String?;
+      profile = json['profile'] as String?,
+      presence = UserPresence.fromJson(json);
 
   final int id;
   final String name;
   final String? profile;
+  final UserPresence presence;
 }
 
 class ChatNotificationMessage {

@@ -3,6 +3,7 @@ import 'package:eClassify/data/cubits/seller/fetch_seller_ratings_cubit.dart';
 import 'package:eClassify/ui/screens/seller/seller_profile/follow_users_widget.dart';
 import 'package:eClassify/ui/screens/seller/seller_profile/seller_profile_tab_bar.dart';
 import 'package:eClassify/ui/screens/widgets/profile_avatar.dart';
+import 'package:eClassify/ui/screens/widgets/seller_status_badge.dart';
 import 'package:eClassify/ui/screens/widgets/shimmer_loading_container.dart';
 import 'package:eClassify/ui/theme/theme_colors.dart';
 import 'package:eClassify/ui/theme/theme_extensions.dart';
@@ -33,7 +34,7 @@ class SellerProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) => SellerProfileHeader(controller: controller, sellerId: sellerId);
 
   @override
-  double get maxExtent => kToolbarHeight * 6;
+  double get maxExtent => kToolbarHeight * 6.4;
 
   @override
   double get minExtent => kToolbarHeight;
@@ -55,7 +56,7 @@ class SellerProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final expandedHeight = kToolbarHeight * 7;
+    final expandedHeight = kToolbarHeight * 7.4;
     final collapsedHeight = kToolbarHeight;
 
     return SliverAppBar(
@@ -119,9 +120,21 @@ class SellerProfileHeader extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   spacing: 4,
                   children: [
-                    ProfileAvatar(
-                      src: state.seller.profile ?? '',
-                      size: Size.square(80),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ProfileAvatar(
+                          src: state.seller.profile ?? '',
+                          size: Size.square(80),
+                        ),
+                        PositionedDirectional(
+                          end: 2,
+                          bottom: 2,
+                          child: SellerOnlineDot(
+                            presence: state.seller.presence,
+                          ),
+                        ),
+                      ],
                     ),
                     4.vGap,
                     Row(
@@ -163,6 +176,8 @@ class SellerProfileHeader extends StatelessWidget {
                           context.mutedColor,
                         ),
                       ),
+                    if (state.seller.presence.hasStatus)
+                      SellerStatusBadge(presence: state.seller.presence),
                     4.vGap,
                     FollowUsersWidget(seller: state.seller),
                   ],

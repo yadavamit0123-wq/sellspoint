@@ -7,6 +7,7 @@ import 'package:eClassify/data/cubits/auth/authentication_cubit.dart';
 import 'package:eClassify/data/cubits/auth/login_cubit.dart';
 import 'package:eClassify/data/cubits/system/user_details.dart';
 import 'package:eClassify/data/repositories/referral_repository.dart';
+import 'package:eClassify/ui/screens/auth/widgets/cached_phone_suggestions.dart';
 import 'package:eClassify/ui/screens/auth/widgets/forgot_password_bottom_sheet.dart';
 import 'package:eClassify/ui/screens/auth/widgets/terms_acceptance_dialog.dart';
 import 'package:eClassify/ui/screens/auth/widgets/terms_and_conditions_widget.dart';
@@ -22,6 +23,7 @@ import 'package:eClassify/utils/custom_text.dart';
 import 'package:eClassify/utils/extensions/extensions.dart';
 import 'package:eClassify/utils/helper_utils.dart';
 import 'package:eClassify/utils/hive_utils.dart';
+import 'package:eClassify/utils/last_seen_heartbeat.dart';
 import 'package:eClassify/utils/loading_overlay.dart';
 import 'package:eClassify/utils/login/lib/payloads.dart';
 import 'package:eClassify/utils/referral_feedback.dart';
@@ -82,6 +84,7 @@ class LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     context.read<AuthenticationCubit>().init();
+    _prefillLastPhone();
 
     if (isPhoneAuthEnabled && isEmailAuthEnabled) {
       if (_emailController.text.isNotEmpty) {
@@ -102,6 +105,26 @@ class LoginScreenState extends State<LoginScreen> {
     _emailController.dispose();
     isLoginWithMobile.dispose();
     super.dispose();
+  }
+
+  void _prefillLastPhone() {
+    final phones = HiveUtils.getCachedPhones();
+    if (phones.isEmpty) return;
+    final last = phones.first;
+    _phoneInputController.applyCachedNumber(
+      number: last['number'] ?? '',
+      phoneCode: last['phoneCode'] ?? '',
+      regionCode: last['regionCode'] ?? '',
+    );
+  }
+
+  void _rememberPhoneLogin() {
+    if (!isLoginWithMobile.value) return;
+    HiveUtils.saveCachedPhone(
+      number: _phoneInputController.phoneNumber,
+      phoneCode: _phoneInputController.phoneCode,
+      regionCode: _phoneInputController.regionCode,
+    );
   }
 
   Future<void> _proceedSocialLogin({
@@ -270,12 +293,14 @@ class LoginScreenState extends State<LoginScreen> {
               }
               if (state is LoginSuccess) {
                 LoadingOverlay.hide();
+                _rememberPhoneLogin();
                 context.read<UserDetailsCubit>().fill(
                   HiveUtils.getUserDetails(),
                 );
                 showReferralApplyFeedback(context, state.referralApplyResult);
                 if (state.isProfileCompleted) {
                   HiveUtils.setUserIsAuthenticated(true);
+                  LastSeenHeartbeat.start();
                   Navigator.of(context).pushNamedAndRemoveUntil(
                     Routes.main,
                     (route) => false,
@@ -397,6 +422,7 @@ class LoginScreenState extends State<LoginScreen> {
           controller: _phoneInputController,
           hintKey: 'mobileNoLbl',
         ),
+        CachedPhoneSuggestions(controller: _phoneInputController),
         const SizedBox(height: 10),
         CustomTextFormField(
           hintText: "${"password".translate(context)}",

@@ -5,6 +5,11 @@ class HiveKeys {
   static const String jwtToken = "token";
 
   static const String historyBox = "historyBox";
+  static const String phoneCacheBox = "phoneCacheBox";
+  static const String cachedPhones = "cachedPhones";
+  static const String reviewBox = "reviewBox";
+  static const String reviewCompleted = "reviewCompleted";
+  static const String reviewLastPromptAt = "reviewLastPromptAt";
 
   //Box
   static const String authBox = "authBox";

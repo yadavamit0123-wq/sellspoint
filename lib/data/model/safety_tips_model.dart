@@ -20,7 +20,7 @@ class SafetyTipsModel {
     id = json['id'];
     tipId = json['tip_id'];
     languageId = json['language_id'];
-    translatedName = json['translated_name'];
+    translatedName = json['translated_name'] ?? json['description'];
 
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];

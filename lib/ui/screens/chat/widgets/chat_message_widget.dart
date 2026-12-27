@@ -134,7 +134,23 @@ class ChatMessageWidget extends StatelessWidget {
         ),
       );
     }
-    // Success state: no icon as per feedback
-    return const SizedBox.shrink();
+    return switch (message.deliveryStatus) {
+      MessageDeliveryStatus.seen => Icon(
+        Icons.done_all,
+        size: 16,
+        color: context.colorScheme.primary,
+      ),
+      MessageDeliveryStatus.delivered => Icon(
+        Icons.done_all,
+        size: 16,
+        color: context.colorScheme.onSurfaceVariant.withAlpha(150),
+      ),
+      MessageDeliveryStatus.sent => Icon(
+        Icons.done,
+        size: 16,
+        color: context.colorScheme.onSurfaceVariant.withAlpha(150),
+      ),
+      MessageDeliveryStatus.unknown => const SizedBox.shrink(),
+    };
   }
 }

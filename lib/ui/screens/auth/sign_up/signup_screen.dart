@@ -8,6 +8,7 @@ import 'package:eClassify/data/cubits/auth/login_cubit.dart';
 import 'package:eClassify/data/cubits/system/user_details.dart';
 import 'package:eClassify/data/repositories/referral_repository.dart';
 import 'package:eClassify/ui/screens/auth/sign_up/email_verification_screen.dart';
+import 'package:eClassify/ui/screens/auth/widgets/cached_phone_suggestions.dart';
 import 'package:eClassify/ui/screens/auth/widgets/terms_and_conditions_widget.dart';
 import 'package:eClassify/ui/screens/widgets/custom_text_form_field.dart';
 import 'package:eClassify/ui/screens/widgets/phone_input.dart';
@@ -19,6 +20,7 @@ import 'package:eClassify/utils/custom_text.dart';
 import 'package:eClassify/utils/extensions/extensions.dart';
 import 'package:eClassify/utils/helper_utils.dart';
 import 'package:eClassify/utils/hive_utils.dart';
+import 'package:eClassify/utils/last_seen_heartbeat.dart';
 import 'package:eClassify/utils/loading_overlay.dart';
 import 'package:eClassify/utils/referral_feedback.dart';
 import 'package:eClassify/utils/meta_sdk_service.dart';
@@ -78,6 +80,15 @@ class _SignupScreenState extends State<SignupScreen> {
   void initState() {
     super.initState();
     getSignature();
+    final phones = HiveUtils.getCachedPhones();
+    if (phones.isNotEmpty) {
+      final last = phones.first;
+      _phoneInputController.applyCachedNumber(
+        number: last['number'] ?? '',
+        phoneCode: last['phoneCode'] ?? '',
+        regionCode: last['regionCode'] ?? '',
+      );
+    }
 
     if (isPhoneAuthEnabled && isEmailAuthEnabled) {
       isSignupWithMobile.value = true;
@@ -95,6 +106,7 @@ class _SignupScreenState extends State<SignupScreen> {
         if (mounted) {
           LoadingOverlay.hide();
           isOtpSent = true;
+          smsAutoFill.listenForCode;
           setState(() {});
           if (isSignupWithMobile.value) {
             HelperUtils.showSnackBarMessage(
@@ -296,11 +308,19 @@ class _SignupScreenState extends State<SignupScreen> {
           }
           if (state is LoginSuccess) {
             LoadingOverlay.hide();
+            if (isSignupWithMobile.value) {
+              HiveUtils.saveCachedPhone(
+                number: _phoneInputController.phoneNumber,
+                phoneCode: _phoneInputController.phoneCode,
+                regionCode: _phoneInputController.regionCode,
+              );
+            }
             MetaSdkService.logRegistration(method: 'signup');
             context.read<UserDetailsCubit>().fill(HiveUtils.getUserDetails());
             showReferralApplyFeedback(context, state.referralApplyResult);
             if (state.isProfileCompleted) {
               HiveUtils.setUserIsAuthenticated(true);
+              LastSeenHeartbeat.start();
               Navigator.of(context).pushNamedAndRemoveUntil(
                 Routes.main,
                 (route) => false,
@@ -428,6 +448,7 @@ class _SignupScreenState extends State<SignupScreen> {
             if (isMobileSignup) ...[
               // Mobile signup
               PhoneInput(controller: _phoneInputController),
+              CachedPhoneSuggestions(controller: _phoneInputController),
               const SizedBox(height: 10),
               CustomTextFormField(
                 hintText: "${"password".translate(context)}",

@@ -25,6 +25,22 @@ enum ChatMessageType {
 
 enum MessageSendingStatus { sending, sent, failed }
 
+enum MessageDeliveryStatus {
+  unknown,
+  sent,
+  delivered,
+  seen;
+
+  static MessageDeliveryStatus parse(dynamic value) {
+    return switch (value?.toString().trim().toLowerCase()) {
+      'sent' => MessageDeliveryStatus.sent,
+      'delivered' => MessageDeliveryStatus.delivered,
+      'seen' => MessageDeliveryStatus.seen,
+      _ => MessageDeliveryStatus.unknown,
+    };
+  }
+}
+
 base class ChatMessage {
   ChatMessage._({
     this.id,
@@ -34,6 +50,7 @@ base class ChatMessage {
     this.localId,
     this.sendingStatus = MessageSendingStatus.sent,
     this.uploadProgress,
+    this.deliveryStatus = MessageDeliveryStatus.unknown,
   });
 
   factory ChatMessage.parse(Json json) {
@@ -47,7 +64,8 @@ base class ChatMessage {
       dateTime = DateTime.parse(json['created_at'] as String).toLocal(),
       localId = json['client_id'] as String?,
       sendingStatus = MessageSendingStatus.sent,
-      uploadProgress = null;
+      uploadProgress = null,
+      deliveryStatus = MessageDeliveryStatus.parse(json['delivery_status']);
 
   final int? id;
   final int senderId;
@@ -63,6 +81,9 @@ base class ChatMessage {
 
   /// Progress of media upload (0.0 to 1.0). Null for text messages or sent messages.
   final double? uploadProgress;
+
+  /// Delivery tick from the server. Missing values keep the old message UI.
+  final MessageDeliveryStatus deliveryStatus;
 
   bool get isLocal => localId != null && id == null;
 

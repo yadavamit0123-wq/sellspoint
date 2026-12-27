@@ -5,6 +5,7 @@ import 'package:eClassify/data/cubits/auth/login_cubit.dart';
 import 'package:eClassify/data/cubits/auth/reset_password_cubit.dart';
 import 'package:eClassify/data/cubits/auth/user_profile_cubit.dart';
 import 'package:eClassify/data/cubits/banner/banner_ad_cubit.dart';
+import 'package:eClassify/data/cubits/banner/sticky_strip_banner_cubit.dart';
 import 'package:eClassify/data/cubits/category/category_validation_cubit.dart';
 import 'package:eClassify/data/cubits/category/main_category_cubit.dart';
 import 'package:eClassify/data/cubits/chat/chat_list_cubit.dart';
@@ -126,6 +127,7 @@ class RegisterCubits {
     BlocProvider(create: (_) => HomeConfigurationCubit()),
     BlocProvider(create: (_) => PopularCategoriesCubit()),
     BlocProvider(create: (_) => HomeBannerAdCubit()),
+    BlocProvider(create: (_) => StickyStripBannerCubit()),
     BlocProvider(create: (_) => BottomNavCubit()),
     BlocProvider(create: (_) => VideoAdsCubit()),
     BlocProvider(create: (_) => ReelLikeCubit()),

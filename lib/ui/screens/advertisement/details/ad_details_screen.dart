@@ -23,8 +23,12 @@ import 'package:eClassify/data/cubits/subscription/fetch_user_package_limit_cubi
 import 'package:eClassify/data/model/banner/banner_ad.dart';
 import 'package:eClassify/data/model/item/item_model.dart';
 import 'package:eClassify/data/model/location/leaf_location.dart';
+import 'package:eClassify/data/model/chat/chat_safety.dart';
 import 'package:eClassify/data/model/safety_tips_model.dart';
+import 'package:eClassify/data/repositories/chat_safety_repository.dart';
+import 'package:eClassify/ui/screens/advertisement/details/widgets/ad_disclaimer.dart';
 import 'package:eClassify/ui/screens/advertisement/details/widgets/dialogs/create_offer_dialog.dart';
+import 'package:eClassify/ui/screens/advertisement/details/widgets/safe_deal_dialog.dart';
 import 'package:eClassify/ui/screens/advertisement/details/widgets/dialogs/delete_advertisement_dialog.dart';
 import 'package:eClassify/ui/screens/advertisement/details/widgets/feature_ad/feature_ad_card.dart';
 import 'package:eClassify/ui/screens/advertisement/details/widgets/item_location/item_location_map.dart';
@@ -60,6 +64,7 @@ import 'package:eClassify/utils/ui_utils.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class AdDetailsScreen extends StatefulWidget {
   const AdDetailsScreen({
@@ -130,6 +135,7 @@ class AdDetailsScreenState extends State<AdDetailsScreen> {
   List<dynamic> _uniqueCustomFields = [];
 
   Map<String, List<DetailBannerAd>>? bannersBySectionAndPlacement;
+  ChatSafetySettings _chatSafety = ChatSafetySettings.fallback;
 
   @override
   void initState() {
@@ -168,6 +174,10 @@ class AdDetailsScreenState extends State<AdDetailsScreen> {
       );
 
       context.read<DetailBannerAdCubit>().fetchBanners();
+
+      ChatSafetyRepository.instance.settings().then((settings) {
+        if (mounted) setState(() => _chatSafety = settings);
+      });
 
       setItemClick();
     });
@@ -574,7 +584,10 @@ class AdDetailsScreenState extends State<AdDetailsScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (isAddedByMe && !model.isFeature!)
-                                FeatureAdCard(itemId: model.id!),
+                                FeatureAdCard(
+                                  itemId: model.id!,
+                                  status: model.status,
+                                ),
                               if (model.allTranslatedCustomFields?.isNotEmpty ??
                                   false)
                                 customFields(),
@@ -1212,35 +1225,34 @@ class AdDetailsScreenState extends State<AdDetailsScreen> {
                             null,
                           ),
                         ),
-                    if (chatUser == null || itemJobApplied == null)
+                    if (_chatSafety.chatEnabled &&
+                        (chatUser == null || itemJobApplied == null))
                       SizedBox(width: 10),
-                    Expanded(
-                      child: _buildButton(
-                        "chat".translate(context),
-                        () {
-                          UiUtils.checkUser(
-                            onNotGuest: () {
-                              if (chatUser != null) {
-                                Navigator.of(context).pushNamed(
-                                  Routes.chatScreen,
-                                  arguments: {'chat_user': chatUser},
-                                );
-                              } else {
-                                context
-                                    .read<MakeAnOfferItemCubit>()
-                                    .makeAnOfferItem(
-                                      id: model.id!,
-                                      from: "chat",
-                                    );
-                              }
-                            },
-                            context: context,
-                          );
-                        },
-                        null,
-                        null,
+                    if (_chatSafety.chatEnabled)
+                      Expanded(
+                        child: _buildButton(
+                          "chat".translate(context),
+                          () {
+                            UiUtils.checkUser(
+                              onNotGuest: () => _openChat(chatUser),
+                              context: context,
+                            );
+                          },
+                          null,
+                          null,
+                        ),
                       ),
-                    ),
+                    if (_chatSafety.callEnabled && _sellerPhone != null) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildButton(
+                          "call".translate(context),
+                          _callSeller,
+                          null,
+                          null,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );
@@ -1249,6 +1261,35 @@ class AdDetailsScreenState extends State<AdDetailsScreen> {
         },
       );
     }
+  }
+
+  Future<void> _openChat(dynamic chatUser) async {
+    final proceed = await SafeDealDialog.confirm(context);
+    if (!proceed || !mounted) return;
+    if (chatUser != null) {
+      Navigator.of(context).pushNamed(
+        Routes.chatScreen,
+        arguments: {'chat_user': chatUser},
+      );
+    } else {
+      context.read<MakeAnOfferItemCubit>().makeAnOfferItem(
+        id: model.id!,
+        from: "chat",
+      );
+    }
+  }
+
+  String? get _sellerPhone {
+    final contact = model.contact?.trim() ?? '';
+    if (contact.isNotEmpty) return contact;
+    final mobile = model.user?.mobile?.trim() ?? '';
+    return mobile.isEmpty ? null : mobile;
+  }
+
+  Future<void> _callSeller() async {
+    final contact = _sellerPhone;
+    if (contact == null) return;
+    await launchUrl(Uri(scheme: 'tel', path: contact));
   }
 
   void safetyTipsBottomSheet() async {
@@ -1752,6 +1793,7 @@ class AdDetailsScreenState extends State<AdDetailsScreen> {
             style: context.bodyMedium.withColor(context.mutedColor),
           ),
         ),
+        AdDisclaimer(text: _chatSafety.disclaimer),
       ],
     );
   }

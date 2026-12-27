@@ -13,6 +13,7 @@ class ChatTile extends StatelessWidget {
     required this.lastMessageTime,
     required this.unreadCount,
     this.subtitle,
+    this.status,
     this.selected = false,
     super.key,
   });
@@ -21,6 +22,7 @@ class ChatTile extends StatelessWidget {
   final VoidCallback onLongPress;
   final String title;
   final String? subtitle;
+  final Widget? status;
   final Widget leading;
   final DateTime lastMessageTime;
   final int unreadCount;
@@ -45,9 +47,16 @@ class ChatTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: subtitle == null
+      subtitle: subtitle == null && status == null
           ? null
-          : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (subtitle != null)
+                  Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (status != null) status!,
+              ],
+            ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 5,

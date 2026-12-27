@@ -3,6 +3,7 @@ import 'package:eClassify/data/cubits/seller/fetch_seller_ratings_cubit.dart';
 import 'package:eClassify/data/model/item/item_model.dart';
 import 'package:eClassify/ui/screens/advertisement/details/widgets/seller_profile/verified_badge.dart';
 import 'package:eClassify/ui/screens/widgets/custom_image.dart';
+import 'package:eClassify/ui/screens/widgets/seller_status_badge.dart';
 import 'package:eClassify/ui/theme/theme.dart';
 import 'package:eClassify/ui/theme/theme_extensions.dart';
 import 'package:eClassify/utils/app_assets.dart';
@@ -25,6 +26,7 @@ class SellerProfileCard extends StatelessWidget {
 
     final seller = sellerRatings.sellerData();
     final totalRating = sellerRatings.totalSellerRatings();
+    final presence = seller?.presence ?? user.presence;
     return GestureDetector(
       onTap: () {
         Navigator.pushNamed(
@@ -37,18 +39,28 @@ class SellerProfileCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            CustomImage(
-              src: user.profile ?? '',
-              size: Size.square(70),
-              radius: 16,
-              fit: BoxFit.cover,
-              errorImage: CustomImage(
-                src: AppAssets.profile.defaultPerson,
-                size: Size.square(50),
-                radius: 16,
-                fit: BoxFit.cover,
-                svgColorMapper: SvgColorMapper(),
-              ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CustomImage(
+                  src: user.profile ?? '',
+                  size: Size.square(70),
+                  radius: 16,
+                  fit: BoxFit.cover,
+                  errorImage: CustomImage(
+                    src: AppAssets.profile.defaultPerson,
+                    size: Size.square(50),
+                    radius: 16,
+                    fit: BoxFit.cover,
+                    svgColorMapper: SvgColorMapper(),
+                  ),
+                ),
+                PositionedDirectional(
+                  end: 0,
+                  bottom: 0,
+                  child: SellerOnlineDot(presence: presence),
+                ),
+              ],
             ),
             10.hGap,
             Expanded(
@@ -57,6 +69,7 @@ class SellerProfileCard extends StatelessWidget {
                 children: [
                   if (user.isVerified ?? false) VerifiedBadge(),
                   Text(user.name!, style: context.bodyLarge),
+                  if (presence.hasStatus) SellerStatusBadge(presence: presence),
                   if (seller != null)
                     Row(
                       children: [

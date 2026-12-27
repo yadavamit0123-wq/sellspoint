@@ -1,4 +1,5 @@
 import 'package:eClassify/data/cubits/subscription/fetch_user_package_limit_cubit.dart';
+import 'package:eClassify/data/cubits/system/bottom_nav_cubit.dart';
 import 'package:eClassify/data/model/subscription/subscription_package.dart';
 import 'package:eClassify/ui/screens/widgets/bottom_navigation_bar/app_fab.dart';
 import 'package:eClassify/ui/screens/widgets/tricolor_add_listing_button.dart';
@@ -30,6 +31,8 @@ class HomeAddListingButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<FetchUserPackageLimitCubit, FetchUserPackageLimitState>(
       listener: (context, state) {
+        if (context.read<BottomNavCubit>().state != BottomTab.home) return;
+        if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
         if (state is FetchUserPackageLimitFailure) {
           NoPackageAvailableDialog.show(
             context,

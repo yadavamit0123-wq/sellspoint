@@ -102,12 +102,14 @@ class Api {
   static String getActivePackagesApi = "get-user-purchased-packages";
   static String getLanguageApi = "get-languages";
   static String getPaymentSettingsApi = "get-payment-settings";
+  static String getPaymentScreenVideoApi = "get-payment-screen-video";
   static String getSystemSettingsApi = "get-system-settings";
   static String getCurrenciesApi = "get-currencies";
   static String getFavoriteItemApi = "get-favourite-item";
   static String updateItemStatusApi = "update-item-status";
   static String getReportReasonsApi = "get-report-reasons";
   static String addReportsApi = "add-reports";
+  static String addUserReportApi = "add-user-report";
   static String getCustomFieldsApi = "get-customfields";
   static String getFeaturedSectionApi = "get-featured-section";
   static String updateItemApi = "update-item";
@@ -116,11 +118,16 @@ class Api {
   static String deleteItemApi = "delete-item";
   static String setItemTotalClickApi = "set-item-total-click";
   static String makeItemFeaturedApi = "make-item-featured";
+  static String getPublishSpotsApi = "get-publish-spots";
   static String assignFreePackageApi = "assign-free-package";
   static String getLimitsOfPackageApi = "get-limits";
   static String getPaymentIntentApi = "payment-intent";
   static String inAppPurchaseApi = "in-app-purchase";
   static String getTipsApi = "tips";
+  static String getSafeDealTipsApi = "get-safe-deal-tips";
+  static String getChatSafetySettingsApi = "get-chat-safety-settings";
+  static String markMessagesDeliveredApi = "mark-messages-delivered";
+  static String getChatQuickRepliesApi = "get-chat-quick-replies";
   static String getCountriesApi = "countries";
   static String getStatesApi = "states";
   static String getCitiesApi = "cities";
@@ -128,6 +135,7 @@ class Api {
   static String getFaqApi = "faq";
   static String getItemBuyerListApi = "item-buyer-list";
   static String getSellerApi = "get-seller";
+  static String updateLastSeenApi = "update-last-seen";
   static String addItemReviewApi = "add-item-review";
   static String getVerificationFieldApi = "verification-fields";
   static String sendVerificationRequestApi = "send-verification-request";
@@ -177,10 +185,12 @@ class Api {
 
   static String paymentReceiptApi = 'get-payment-receipt';
   static String getBannerAdsApi = 'get-banner-ads';
+  static String getStickyStripBannerApi = 'get-sticky-strip-banner';
 
   //AI
   static String generateMeta = 'gemini/generate-meta';
   static String generateDescription = 'gemini/generate-description';
+  static String geminiChat = 'gemini/chat';
 
   //Blog
   static String getBlogApi = "blogs";
@@ -533,6 +543,18 @@ class Api {
     } catch (e, st) {
       Log.error(e.toString(), e, st);
       rethrow;
+    }
+  }
+
+  static Future<void> pingLastSeen() async {
+    try {
+      if (!HiveUtils.isUserAuthenticated()) return;
+      await _dio.post(
+        '$_baseUrl$updateLastSeenApi',
+        options: Options(headers: headers()),
+      );
+    } catch (e, st) {
+      Log.error(e.toString(), e, st);
     }
   }
 

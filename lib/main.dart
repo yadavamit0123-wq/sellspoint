@@ -10,6 +10,7 @@ import 'package:eClassify/ui/screens/onboarding/widgets/onboarding_page_view.dar
 import 'package:eClassify/ui/theme/app_theme.dart';
 import 'package:eClassify/utils/constant.dart';
 import 'package:eClassify/utils/hive_utils.dart';
+import 'package:eClassify/utils/last_seen_heartbeat.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,10 +39,12 @@ class App extends StatefulWidget {
   State<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> {
+class _AppState extends State<App> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    LastSeenHeartbeat.start();
 
     if (HiveUtils.isUserFirstTime()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -51,6 +54,23 @@ class _AppState extends State<App> {
         }
       });
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      LastSeenHeartbeat.start();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      LastSeenHeartbeat.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    LastSeenHeartbeat.stop();
+    super.dispose();
   }
 
   @override

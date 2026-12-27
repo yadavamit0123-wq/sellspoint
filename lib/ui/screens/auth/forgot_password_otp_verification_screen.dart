@@ -77,6 +77,7 @@ class _ForgotPasswordOtpVerificationScreenState
         if (mounted) {
           LoadingOverlay.hide();
           isOtpSent = true;
+          smsAutoFill.listenForCode;
           setState(() {});
           HelperUtils.showSnackBarMessage(
             context,

@@ -58,6 +58,7 @@ class _DeleteAccountVerificationScreenState
         if (mounted) {
           LoadingOverlay.hide();
           isOtpSent = true;
+          smsAutoFill.listenForCode;
           setState(() {});
           HelperUtils.showSnackBarMessage(
             context,

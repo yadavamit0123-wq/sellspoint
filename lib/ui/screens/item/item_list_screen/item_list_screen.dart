@@ -248,6 +248,9 @@ class _ItemListScreenState extends State<ItemListScreen> {
               _getItems();
             },
             displayType: _displayType,
+            autoStartVoice:
+                metadata is SearchMetaData &&
+                (metadata as SearchMetaData).startVoiceSearch,
           ),
         ),
         bottomNavigationBar: ItemListBottomBar(

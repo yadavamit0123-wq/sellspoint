@@ -264,10 +264,17 @@ class ItemRepository {
     return response;
   }
 
-  Future<Map> createFeaturedAds({required int itemId}) async {
+  Future<Map> createFeaturedAds({
+    required int itemId,
+    List<String>? positions,
+  }) async {
     Map response = await Api.post(
       url: Api.makeItemFeaturedApi,
-      parameter: {Api.itemId: itemId},
+      parameter: {
+        Api.itemId: itemId,
+        if (positions != null && positions.isNotEmpty)
+          'positions': positions.join(','),
+      },
     );
     return response;
   }

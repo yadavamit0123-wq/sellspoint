@@ -91,7 +91,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This app uses your location to display relevant local ads and listings items. For example, it shows the geographic distribution of ads in your area to help you find nearby ads or choose optimal locations for your own ads.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>We are using microphone to send audio messages in chat functionality</string>
+	<string>We use the microphone for chat audio messages and voice search.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>We use speech recognition so you can search ads by speaking.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app requires access to the photo library because we upload profile picture and ads images</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

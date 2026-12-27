@@ -145,6 +145,8 @@ Future<void> _initializeHive() async {
     HiveKeys.themeBox,
     HiveKeys.jwtToken,
     HiveKeys.historyBox,
+    HiveKeys.phoneCacheBox,
+    HiveKeys.reviewBox,
   ];
 
   final boxesFuture = [for (final box in hiveBoxes) Hive.openBox(box)];

@@ -25,10 +25,13 @@ class CreateFeaturedAdCubit extends Cubit<CreateFeaturedAdState> {
 
   void createFeaturedAds({
     required int itemId,
+    List<String>? positions,
   }) async {
     emit(CreateFeaturedAdInProgress());
 
-    repository.createFeaturedAds(itemId: itemId).then((value) {
+    repository.createFeaturedAds(itemId: itemId, positions: positions).then((
+      value,
+    ) {
       emit(CreateFeaturedAdInSuccess(value['message']));
     }).catchError((e) {
       emit(CreateFeaturedAdFailure(e.toString()));

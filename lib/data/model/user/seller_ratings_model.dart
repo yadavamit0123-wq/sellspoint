@@ -1,3 +1,4 @@
+import 'package:eClassify/data/model/user/user_presence.dart';
 import 'package:eClassify/utils/json_helper.dart';
 
 class SellerRatingsModel {
@@ -31,6 +32,7 @@ class Seller {
     required this.isFollowing,
     required this.showPersonalDetails,
     this.slug,
+    this.presence = const UserPresence(),
   });
 
   Seller.fromJson(Json json)
@@ -48,7 +50,8 @@ class Seller {
       followers = json['followers_count'] as int,
       following = json['following_count'] as int,
       isFollowing = (json['is_following'] as int?) == 1,
-      showPersonalDetails = (json['show_personal_details'] as int?) == 1;
+      showPersonalDetails = (json['show_personal_details'] as int?) == 1,
+      presence = UserPresence.fromJson(json);
 
   final int id;
   final String name;
@@ -65,6 +68,7 @@ class Seller {
   final int following;
   final bool isFollowing;
   final bool showPersonalDetails;
+  final UserPresence presence;
 
   Seller copyWith({required int followers}) => Seller(
     id: id,
@@ -82,6 +86,7 @@ class Seller {
     following: following,
     isFollowing: isFollowing,
     showPersonalDetails: showPersonalDetails,
+    presence: presence,
   );
 }
 

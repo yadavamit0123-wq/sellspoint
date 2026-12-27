@@ -6,14 +6,21 @@ import 'package:flutter/material.dart';
 class StatusWidget extends StatelessWidget {
   final List<StatusModel> allStatus;
   final double height;
+  final ScrollController? controller;
 
-  const StatusWidget({super.key, required this.allStatus, this.height = 110});
+  const StatusWidget({
+    super.key,
+    required this.allStatus,
+    this.height = 110,
+    this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
       child: ListView.builder(
+        controller: controller,
         scrollDirection: Axis.horizontal,
         itemCount: allStatus.length,
         physics: const BouncingScrollPhysics(),

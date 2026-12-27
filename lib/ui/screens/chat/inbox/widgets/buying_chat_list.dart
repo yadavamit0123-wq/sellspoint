@@ -3,6 +3,7 @@ import 'package:eClassify/data/cubits/chat/chat_list_cubit.dart';
 import 'package:eClassify/ui/screens/chat/inbox/widgets/chat_tile.dart';
 import 'package:eClassify/ui/screens/widgets/custom_image.dart';
 import 'package:eClassify/ui/screens/widgets/profile_avatar.dart';
+import 'package:eClassify/ui/screens/widgets/seller_status_badge.dart';
 import 'package:eClassify/ui/screens/widgets/q_error_widget.dart';
 import 'package:eClassify/ui/screens/widgets/shimmer_loading_container.dart';
 import 'package:eClassify/ui/theme/theme_colors.dart';
@@ -111,6 +112,12 @@ class _BuyingChatListState extends State<BuyingChatList> {
                             },
                             title: chat.item.translatedName ?? chat.item.name!,
                             subtitle: chat.seller.name,
+                            status: chat.seller.presence.hasStatus
+                                ? SellerStatusBadge(
+                                    presence: chat.seller.presence,
+                                    compact: true,
+                                  )
+                                : null,
                             lastMessageTime: chat.lastMessageTime,
                             unreadCount: chat.unreadCount,
                             selected: widget.selectedChats.contains(chat.id),
@@ -126,22 +133,34 @@ class _BuyingChatListState extends State<BuyingChatList> {
                                   PositionedDirectional(
                                     end: 4,
                                     bottom: 4,
-                                    child: CustomImage(
-                                      src: chat.seller.profile,
-                                      size: Size.square(20),
-                                      radius: 10,
-                                      errorImage: CircleAvatar(
-                                        radius: 10,
-                                        backgroundColor:
-                                            context.colorScheme.primary,
-                                        child: CustomImage(
-                                          src: AppAssets.profile.profile,
-                                          size: Size.square(10),
-                                          svgColorMapper: SvgColorMapper(
-                                            color: Colors.white,
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        CustomImage(
+                                          src: chat.seller.profile,
+                                          size: Size.square(20),
+                                          radius: 10,
+                                          errorImage: CircleAvatar(
+                                            radius: 10,
+                                            backgroundColor:
+                                                context.colorScheme.primary,
+                                            child: CustomImage(
+                                              src: AppAssets.profile.profile,
+                                              size: Size.square(10),
+                                              svgColorMapper: SvgColorMapper(
+                                                color: Colors.white,
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
+                                        PositionedDirectional(
+                                          end: -1,
+                                          bottom: -1,
+                                          child: SellerOnlineDot(
+                                            presence: chat.seller.presence,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],

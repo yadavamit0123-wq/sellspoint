@@ -53,6 +53,48 @@ class _PhoneInputState extends State<PhoneInput> {
     if (widget.controller.text.isNotEmpty) {
       widget.controller.validateAsync();
     }
+    _seenCacheApplyId = widget.controller.cacheApplyId;
+    widget.controller.addListener(_syncCachedNumber);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_syncCachedNumber);
+    super.dispose();
+  }
+
+  int _seenCacheApplyId = 0;
+
+  void _syncCachedNumber() {
+    if (widget.controller.cacheApplyId == _seenCacheApplyId) return;
+    _seenCacheApplyId = widget.controller.cacheApplyId;
+
+    final number = widget.controller.phoneNumber;
+    if (number.isEmpty) return;
+
+    final region = widget.controller.regionCode;
+    final digits = widget.controller.text.replaceAll(RegExp(r'\D'), '');
+    final sameRegion =
+        region.toLowerCase() == _country.countryCode.toLowerCase();
+    if (digits == number && sameRegion) return;
+
+    setCountry(region);
+    _phoneCode = _country.phoneCode;
+    _countryFlag =
+        CountryService().findByCode(_country.countryCode)?.flagEmoji ?? '';
+    final formatted = formatNumberSync(
+      number,
+      country: _country,
+      inputContainsCountryCode: false,
+    );
+    if (widget.controller.text != formatted) {
+      widget.controller.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+    widget.controller.validateAsync();
+    if (mounted) setState(() {});
   }
 
   void setCountry(String countryCode) {
@@ -152,6 +194,9 @@ class PhoneInputController extends TextController {
   factory PhoneInputController.empty() => PhoneInputController()..clear();
 
   bool _isValidPhone = false;
+  int _cacheApplyId = 0;
+
+  int get cacheApplyId => _cacheApplyId;
 
   String _phoneCode = AppConfig.defaultPhoneCode;
 
@@ -196,6 +241,20 @@ class PhoneInputController extends TextController {
     _phoneCode = AppConfig.defaultPhoneCode;
     _regionCode = AppConfig.defaultCountryCode;
     _isValidPhone = false;
+    notifyListeners();
+  }
+
+  /// Fills the field from a locally cached number. Does not change login flow.
+  void applyCachedNumber({
+    required String number,
+    required String phoneCode,
+    required String regionCode,
+  }) {
+    _phoneNumber = number.replaceAll(RegExp(r'\D'), '');
+    _phoneCode = phoneCode.replaceAll('+', '');
+    _regionCode = regionCode;
+    _isValidPhone = false;
+    _cacheApplyId++;
     notifyListeners();
   }
 

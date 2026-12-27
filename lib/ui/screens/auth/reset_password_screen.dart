@@ -7,6 +7,7 @@ import 'package:eClassify/utils/custom_text.dart';
 import 'package:eClassify/utils/extensions/extensions.dart';
 import 'package:eClassify/utils/helper_utils.dart';
 import 'package:eClassify/utils/hive_utils.dart';
+import 'package:eClassify/utils/last_seen_heartbeat.dart';
 import 'package:eClassify/utils/loading_overlay.dart';
 import 'package:eClassify/utils/ui_utils.dart';
 import 'package:flutter/material.dart';
@@ -113,6 +114,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               );
 
               HiveUtils.setUserIsAuthenticated(true);
+              LastSeenHeartbeat.start();
 
               Navigator.of(context).pushNamedAndRemoveUntil(
                 Routes.main,

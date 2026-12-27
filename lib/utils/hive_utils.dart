@@ -4,6 +4,7 @@ import 'package:eClassify/data/model/location/leaf_location.dart';
 import 'package:eClassify/data/model/user/user_model.dart';
 import 'package:eClassify/utils/constant.dart';
 import 'package:eClassify/utils/hive_keys.dart';
+import 'package:eClassify/utils/last_seen_heartbeat.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
@@ -109,6 +110,7 @@ class HiveUtils {
   static Future<void> logoutUser(context, {VoidCallback? onLogout}) async {
     await Hive.box(HiveKeys.userDetailsBox).clear();
     HiveUtils.setUserIsAuthenticated(false);
+    LastSeenHeartbeat.stop();
     onLogout?.call();
   }
 
@@ -116,6 +118,7 @@ class HiveUtils {
     await Hive.box(HiveKeys.userDetailsBox).clear();
     await Hive.box(HiveKeys.historyBox).clear();
     HiveUtils.setUserIsAuthenticated(false);
+    LastSeenHeartbeat.stop();
   }
 
   static String? getPendingReferralCode() {
@@ -137,5 +140,48 @@ class HiveUtils {
 
   static Future<void> clearPendingReferralCode() async {
     await Hive.box(HiveKeys.authBox).delete(HiveKeys.pendingReferralCode);
+  }
+
+  /// Recent phone numbers used on this device. Kept across logout so login
+  /// can suggest them again. Passwords are never stored.
+  static List<Map<String, String>> getCachedPhones() {
+    if (!Hive.isBoxOpen(HiveKeys.phoneCacheBox)) return const [];
+    final raw = Hive.box(HiveKeys.phoneCacheBox).get(HiveKeys.cachedPhones);
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (item) => {
+            'number': item['number']?.toString() ?? '',
+            'phoneCode': item['phoneCode']?.toString() ?? '',
+            'regionCode': item['regionCode']?.toString() ?? '',
+          },
+        )
+        .where((item) => item['number']!.isNotEmpty)
+        .toList();
+  }
+
+  static Future<void> saveCachedPhone({
+    required String number,
+    required String phoneCode,
+    required String regionCode,
+  }) async {
+    final digits = number.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty || !Hive.isBoxOpen(HiveKeys.phoneCacheBox)) return;
+
+    final code = phoneCode.replaceAll('+', '');
+    final region = regionCode.toUpperCase();
+    final next = <Map<String, String>>[
+      {'number': digits, 'phoneCode': code, 'regionCode': region},
+      ...getCachedPhones().where(
+        (item) =>
+            !(item['number'] == digits &&
+                item['regionCode']?.toUpperCase() == region),
+      ),
+    ];
+
+    await Hive.box(
+      HiveKeys.phoneCacheBox,
+    ).put(HiveKeys.cachedPhones, next.take(5).toList());
   }
 }

@@ -20,6 +20,7 @@ import 'package:eClassify/ui/screens/profile_tab_screen/widgets/user_verificatio
 import 'package:eClassify/ui/theme/theme_colors.dart';
 import 'package:eClassify/ui/theme/theme_extensions.dart';
 import 'package:eClassify/utils/app_icons.dart';
+import 'package:eClassify/utils/app_review_prompt.dart';
 import 'package:eClassify/utils/constant.dart';
 import 'package:eClassify/utils/extensions/extensions.dart';
 import 'package:eClassify/utils/extensions/lib/gap.dart';
@@ -27,7 +28,6 @@ import 'package:eClassify/utils/helper_utils.dart';
 import 'package:eClassify/utils/hive_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:in_app_review/in_app_review.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -339,10 +339,8 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
     );
   }
 
-  Future<void> rateUs() {
-    final appStoreId = Constant.systemSettings.storeLink
-        ?.split('/')
-        .lastOrNull;
-    return InAppReview.instance.openStoreListing(appStoreId: appStoreId);
+  Future<void> rateUs() async {
+    await AppReviewPrompt.markRated();
+    await AppReviewPrompt.openStoreListing();
   }
 }

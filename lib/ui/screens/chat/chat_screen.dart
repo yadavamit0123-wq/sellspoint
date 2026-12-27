@@ -11,6 +11,7 @@ import 'package:eClassify/data/services/chat/chat_event_bus.dart';
 import 'package:eClassify/ui/screens/chat/widgets/chat_date_chip.dart';
 import 'package:eClassify/ui/screens/chat/widgets/chat_listeners_scope.dart';
 import 'package:eClassify/ui/screens/chat/widgets/chat_message_widget.dart';
+import 'package:eClassify/ui/screens/advertisement/details/widgets/safe_deal_dialog.dart';
 import 'package:eClassify/ui/screens/chat/widgets/chat_screen_app_bar.dart';
 import 'package:eClassify/ui/screens/chat/widgets/chat_shimmer_widget.dart';
 import 'package:eClassify/ui/screens/chat/widgets/dialogs/block_user_dialog.dart';
@@ -33,6 +34,7 @@ import 'package:eClassify/utils/log.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:eClassify/data/cubits/chat/delete_chat_cubit.dart';
+import 'package:eClassify/data/repositories/chat_safety_repository.dart';
 
 class ChatScreen extends StatelessWidget {
   const ChatScreen({this.chat, this.isSeller, this.id, super.key});
@@ -137,6 +139,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent>
     ChatEventBus.instance.emit(
       ChatEvent.read(widget.chat.id, itemId: widget.chat.itemId),
     );
+    ChatSafetyRepository.instance.markDelivered(itemOfferId: widget.chat.id);
+    if (!widget.isSeller && !SafeDealDialog.acknowledged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) SafeDealDialog.confirm(context);
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Constant.routeObserver.subscribe(this, ModalRoute.of(context)!);
 
@@ -152,6 +160,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent>
   void dispose() {
     _selectionNotifier.dispose();
     Constant.routeObserver.unsubscribe(this);
+    SafeDealDialog.acknowledged = false;
     super.dispose();
   }
 

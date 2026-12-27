@@ -6,6 +6,7 @@ import 'package:eClassify/data/model/custom_field/custom_field_model.dart';
 import 'package:eClassify/data/model/item/ad_item_type.dart';
 import 'package:eClassify/data/model/item/product_video.dart';
 import 'package:eClassify/data/model/item/seo_details.dart';
+import 'package:eClassify/data/model/user/user_presence.dart';
 import 'package:eClassify/data/model/localized_string.dart';
 import 'package:eClassify/utils/constant.dart';
 import 'package:eClassify/utils/json_helper.dart';
@@ -320,6 +321,7 @@ class User {
   String? updatedAt;
   bool? isVerified;
   bool? isFollowing;
+  UserPresence presence = const UserPresence();
 
   User({
     this.id,
@@ -336,6 +338,7 @@ class User {
     this.updatedAt,
     this.isVerified = false,
     this.isFollowing = false,
+    this.presence = const UserPresence(),
   });
 
   User.fromJson(Map<String, dynamic> json) {
@@ -358,6 +361,7 @@ class User {
     isFollowing = (json['is_following'] is bool)
         ? json['is_following'] as bool
         : (json['is_following'] as int?) == 1;
+    presence = UserPresence.fromJson(json);
   }
 
   Map<String, dynamic> toJson() {

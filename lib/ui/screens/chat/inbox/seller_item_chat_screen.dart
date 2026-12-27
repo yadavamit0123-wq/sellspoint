@@ -8,6 +8,7 @@ import 'package:eClassify/ui/screens/chat/inbox/widgets/chat_delete_confirmation
 import 'package:eClassify/ui/screens/chat/inbox/widgets/chat_search_bar.dart';
 import 'package:eClassify/ui/screens/chat/inbox/widgets/chat_tile.dart';
 import 'package:eClassify/ui/screens/widgets/profile_avatar.dart';
+import 'package:eClassify/ui/screens/widgets/seller_status_badge.dart';
 import 'package:eClassify/ui/screens/widgets/q_error_widget.dart';
 import 'package:eClassify/ui/screens/widgets/shimmer_loading_container.dart';
 import 'package:eClassify/ui/theme/theme_colors.dart';
@@ -295,10 +296,28 @@ class _SellerItemChatScreenState extends State<SellerItemChatScreen> {
                                     },
                                     title: chat.buyer.name,
                                     subtitle: chat.lastChatMessage,
-                                    leading: ProfileAvatar(
-                                      src: chat.buyer.profile ?? '',
-                                      size: Size.square(40),
-                                      tag: chat.id.toString(),
+                                    status: chat.buyer.presence.hasStatus
+                                        ? SellerStatusBadge(
+                                            presence: chat.buyer.presence,
+                                            compact: true,
+                                          )
+                                        : null,
+                                    leading: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        ProfileAvatar(
+                                          src: chat.buyer.profile ?? '',
+                                          size: Size.square(40),
+                                          tag: chat.id.toString(),
+                                        ),
+                                        PositionedDirectional(
+                                          end: 0,
+                                          bottom: 0,
+                                          child: SellerOnlineDot(
+                                            presence: chat.buyer.presence,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     lastMessageTime: chat.lastMessageTime,
                                     unreadCount: chat.unreadCount,

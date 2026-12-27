@@ -4,6 +4,7 @@ import 'package:eClassify/data/cubits/item/ad_posting_cubit.dart';
 import 'package:eClassify/data/cubits/item/manage_item_cubit.dart';
 import 'package:eClassify/data/cubits/location/location_search_cubit.dart';
 import 'package:eClassify/data/model/location/leaf_location.dart';
+import 'package:eClassify/ui/screens/item/ad_posting/ad_preview_screen.dart';
 import 'package:eClassify/ui/screens/item/ad_posting/widgets/ad_posting_step_controller.dart';
 import 'package:eClassify/ui/screens/location/widgets/place_api_search_bar.dart';
 import 'package:eClassify/ui/screens/widgets/loading_indicator.dart';
@@ -83,7 +84,7 @@ class _LocationSelectionStepState extends State<LocationSelectionStep> {
     context.read<AdPostingCubit>().previousStep();
   }
 
-  void _onSubmit() {
+  Future<void> _onSubmit() async {
     if (!_location.isValid) {
       HelperUtils.showSnackBarMessage(context, 'Invalid Location');
       return;
@@ -95,6 +96,8 @@ class _LocationSelectionStepState extends State<LocationSelectionStep> {
         .read<AdPostingCubit>()
         .state
         .adPostingData;
+    final shouldPost = await AdPreviewScreen.show(context, data);
+    if (!shouldPost || !mounted) return;
     context.read<ManageItemCubit>().createItem(data: data);
   }
 

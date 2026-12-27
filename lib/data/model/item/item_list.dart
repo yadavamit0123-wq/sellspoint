@@ -56,11 +56,18 @@ class CategoryMetaData extends ItemMetaData {
   }) : super(filter: ItemFilter(category: category), title: category.name.localized);
 }
 
+class CategorySlugMetaData extends ItemMetaData {
+  CategorySlugMetaData({required String slug})
+    : super(title: slug, filter: ItemFilter(categorySlug: slug));
+}
+
 class SearchMetaData extends ItemMetaData {
   SearchMetaData({
     required this.searchHistory,
     required super.title,
+    this.startVoiceSearch = false,
   });
 
   final List<ItemModel> searchHistory;
+  final bool startVoiceSearch;
 }

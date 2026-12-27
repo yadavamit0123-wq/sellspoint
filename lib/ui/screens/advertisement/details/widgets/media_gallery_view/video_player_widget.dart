@@ -8,12 +8,18 @@ class VideoPlayerWidget extends StatefulWidget {
     required this.videoUrl,
     required this.type,
     this.isFullScreen = false,
+    this.autoPlay = false,
+    this.muted = false,
+    this.preview = false,
     super.key,
   });
 
   final String videoUrl;
   final ProductVideoType type;
   final bool isFullScreen;
+  final bool autoPlay;
+  final bool muted;
+  final bool preview;
 
   @override
   State<VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
@@ -22,7 +28,7 @@ class VideoPlayerWidget extends StatefulWidget {
 class _VideoPlayerWidgetState extends State<VideoPlayerWidget>
     with AutomaticKeepAliveClientMixin {
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive => !widget.preview;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +46,7 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget>
         videoUrl: Uri(host: uri.host, scheme: uri.scheme, path: uri.path),
       ),
       ProductVideoType.vimeo => VideoSourceConfiguration.vimeo(
-        videoId: uri.pathSegments.last,
+        videoId: uri.pathSegments.isNotEmpty ? uri.pathSegments.last : '',
       ),
       ProductVideoType.otherLink => VideoSourceConfiguration.network(
         videoUrl: uri,
@@ -48,14 +54,34 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget>
       ProductVideoType.custom => VideoSourceConfiguration.network(
         videoUrl: uri,
       ),
-    };
+    }.copyWith(
+      autoPlay: widget.autoPlay,
+      autoMuteOnStart: widget.muted,
+    );
 
     return OmniVideoPlayer(
       configuration: VideoPlayerConfiguration(
         videoSourceConfiguration: videoSource,
-        playerUIVisibilityOptions: PlayerUIVisibilityOptions(
-          showBottomControlsBarOnPause: true,
-        ),
+        playerUIVisibilityOptions: widget.preview
+            ? const PlayerUIVisibilityOptions(
+                showSeekBar: false,
+                showCurrentTime: false,
+                showDurationTime: false,
+                showRemainingTime: false,
+                showLiveIndicator: false,
+                showReplayButton: false,
+                showVideoBottomControlsBar: false,
+                showFullScreenButton: false,
+                showMuteUnMuteButton: false,
+                showPlayPauseReplayButton: false,
+                showSwitchVideoQuality: false,
+                enableForwardGesture: false,
+                enableBackwardGesture: false,
+                showThumbnailAtStart: false,
+              )
+            : const PlayerUIVisibilityOptions(
+                showBottomControlsBarOnPause: true,
+              ),
         customPlayerWidgets: CustomPlayerWidgets(
           loadingWidget: LoadingIndicator(),
         ),

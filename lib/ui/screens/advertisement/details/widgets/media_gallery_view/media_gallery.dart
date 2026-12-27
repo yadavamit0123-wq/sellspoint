@@ -18,6 +18,7 @@ class MediaGallery extends StatefulWidget {
     this.isFullScreen = false,
     this.initialIndex = 0,
     this.onPageChanged,
+    this.controller,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class MediaGallery extends StatefulWidget {
   final bool isFullScreen;
   final int initialIndex;
   final ValueChanged<int>? onPageChanged;
+  final PageController? controller;
 
   @override
   State<MediaGallery> createState() => _MediaGalleryState();
@@ -35,15 +37,20 @@ class MediaGallery extends StatefulWidget {
 class _MediaGalleryState extends State<MediaGallery> {
   Timer? _timer;
   late final PageController _controller;
-  late final List<String> _images;
-  late final int _totalPages;
+  late final bool _ownsController;
+  late List<String> _images;
+  late int _totalPages;
+  int _currentIndex = 0;
 
   bool get _hasVideo => widget.video != null;
 
   @override
   void initState() {
     super.initState();
-    _controller = PageController(initialPage: widget.initialIndex);
+    _ownsController = widget.controller == null;
+    _controller =
+        widget.controller ?? PageController(initialPage: widget.initialIndex);
+    _currentIndex = widget.initialIndex;
     _extractImages();
     _setTotalPages();
     if (widget.allowAutoSlider) {
@@ -54,15 +61,32 @@ class _MediaGalleryState extends State<MediaGallery> {
   }
 
   @override
+  void didUpdateWidget(covariant MediaGallery oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.gallery != widget.gallery || oldWidget.video != widget.video) {
+      _extractImages();
+      _setTotalPages();
+      if (widget.allowAutoSlider) {
+        _startTimer();
+      }
+    }
+  }
+
+  @override
   void dispose() {
-    _controller.dispose();
     _clearTimer();
+    if (_ownsController) {
+      _controller.dispose();
+    }
     super.dispose();
   }
 
   void _extractImages() {
-    final galleryImages = widget.gallery.map((e) => e.image!).toList();
-    _images = galleryImages;
+    _images = widget.gallery
+        .map((e) => e.image)
+        .whereType<String>()
+        .where((image) => image.isNotEmpty)
+        .toList();
   }
 
   void _setTotalPages() {
@@ -73,6 +97,8 @@ class _MediaGalleryState extends State<MediaGallery> {
     _totalPages = count;
   }
 
+  bool get _isVideoPage => _hasVideo && _currentIndex == _totalPages - 1;
+
   void _clearTimer() {
     _timer?.cancel();
     _timer = null;
@@ -80,16 +106,18 @@ class _MediaGalleryState extends State<MediaGallery> {
 
   void _startTimer() {
     _clearTimer();
-    if (_totalPages > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 5), (_) => _nextPage());
-    }
+    if (!widget.allowAutoSlider || _totalPages <= 1 || _isVideoPage) return;
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _nextPage());
   }
 
   void _nextPage() {
     if (!mounted || _totalPages <= 1) return;
-    final currentPage = _controller.page?.round() ?? 0;
-    final nextPage = (currentPage + 1) % _totalPages;
-
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (_isVideoPage) {
+      _clearTimer();
+      return;
+    }
+    final nextPage = (_currentIndex + 1) % _totalPages;
     _controller.animateToPage(
       nextPage,
       duration: const Duration(milliseconds: 500),
@@ -97,12 +125,34 @@ class _MediaGalleryState extends State<MediaGallery> {
     );
   }
 
+  void _onPageChanged(int index) {
+    _currentIndex = index;
+    widget.onPageChanged?.call(index);
+    if (widget.allowAutoSlider) {
+      _startTimer();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_totalPages == 0) {
+      return Padding(
+        padding: widget.isFullScreen
+            ? EdgeInsets.zero
+            : Constant.appContentPadding.copyWith(top: 0),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.isFullScreen ? 0 : 16),
+          child: CustomImage(src: null, fit: BoxFit.contain),
+        ),
+      );
+    }
+
     return GestureDetector(
       onTap: () {
         if (widget.isFullScreen) return;
-        final index = _controller.page?.toInt() ?? 0;
+        final index = _controller.hasClients
+            ? (_controller.page?.round() ?? _currentIndex)
+            : _currentIndex;
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -116,9 +166,7 @@ class _MediaGalleryState extends State<MediaGallery> {
       },
       child: PageView.builder(
         controller: _controller,
-        onPageChanged: (index) {
-          widget.onPageChanged?.call(index);
-        },
+        onPageChanged: _onPageChanged,
         itemCount: _totalPages,
         itemBuilder: (context, index) {
           final isVideo = _hasVideo && index == _totalPages - 1;
@@ -133,6 +181,8 @@ class _MediaGalleryState extends State<MediaGallery> {
                   ? VideoPlayerWidget(
                       videoUrl: widget.video!.videoSource.filePath,
                       type: widget.video!.type,
+                      autoPlay: true,
+                      muted: false,
                     )
                   : InteractiveViewer(
                       maxScale: 5,
